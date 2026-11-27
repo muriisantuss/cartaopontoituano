@@ -114,7 +114,7 @@ input, select, textarea {
     border-radius: 4px;
     font-family: 'Poppins', sans-serif;
     font-size: 13px;
-    outline: none;
+
     background: #fff;
     appearance: none;
 }
@@ -272,6 +272,7 @@ canvas {
 }
 
 .card-actions {
+    flex-wrap: wrap;
     display: flex;
     gap: 8px;
     justify-content: flex-end;
@@ -352,7 +353,8 @@ canvas {
         padding: 8px 15px;
     }
     .card-info { margin-bottom: 0; }
-    .card-actions { width: auto; }
+    .card-actions {
+    flex-wrap: wrap; width: auto; }
 }
 
 @media (max-width: 480px) {
@@ -368,7 +370,7 @@ canvas {
 
 /* Login Page */
 .login-page {
-    height: 100vh;
+    min-height: 100dvh;
     display: flex;
     justify-content: center;
     align-items: center;
@@ -407,4 +409,29 @@ canvas {
     background: none;
     border: none;
     padding: 0;
+}
+#resumo-dados { white-space: pre-wrap; overflow-wrap: anywhere; }
+button:disabled { opacity: .65; cursor: wait; }
+
+
+.escudo { display: block; margin: 0 auto 8px; }
+.dashboard-container header .escudo { margin: 0 12px 0 0; }
+.dashboard-container header > div { flex: 1; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+    outline: 2px solid var(--ituano-red);
+    outline-offset: 3px;
+}
+#modal-compartilhar {
+    width: min(460px, calc(100% - 32px));
+    max-height: 90dvh;
+    border: 1px solid var(--gray-border);
+    border-radius: 12px;
+    padding: 20px;
+}
+#modal-compartilhar::backdrop { background: rgba(0, 0, 0, .68); }
+#modal-compartilhar .modal-actions { justify-content: flex-start; }
+.cp-card { overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+    .card-actions { justify-content: flex-start; }
+    .card-actions .btn-small { min-height: 44px; font-size: 12px; }
 }

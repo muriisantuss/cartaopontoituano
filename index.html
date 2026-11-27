@@ -7,8 +7,7 @@
     <title>C.P. Digital - Ituano</title>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
-    <link rel="icon" type="image/png" sizes="32x32" href="./Ituano_logo.svg">
-    <link rel="shortcut icon" href="favicon.ico" type="image/x-icon">
+    <link rel="icon" type="image/svg+xml" href="./Ituano_logo.svg">
     <script src="https://cdn.jsdelivr.net/npm/signature_pad@4.0.0/dist/signature_pad.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
@@ -21,26 +20,27 @@
 
     <div class="cp-container">
         <header>
+            <img class="escudo" src="Ituano_logo.svg" alt="Ituano FC" width="44" height="44">
             <h2 style="margin:0; font-size: 18px;">C.P. - COMUNICADO PESSOAL</h2>
             <small>ITUANO FC - TI</small>
         </header>
 
         <div class="form-grid" style="margin-top:15px">
             <div class="full-width">
-                <label>Nome do Colaborador:</label>
-                <input type="text" id="colaborador" placeholder="Nome completo">
+                <label for="colaborador">Nome do Colaborador:</label>
+                <input type="text" id="colaborador" autocomplete="name" placeholder="Nome completo">
             </div>
             <div class="full-width">
-                <label>Líder:</label>
+                <label for="lider">Líder:</label>
                 <select id="lider" required>
                     <option value="">Selecione...</option>
-                    <option>Andre Iasi</option>
-                    <option>Cristian Jiacomin Redondo Mendes</option>
-                    <option>Geovana De Assis Camargo Medeiros</option>
+                    <option>Andre Iasi Belloti</option>
+                    <option>Alex Aparecido Rocha</option>
                     <option>Gustavo Nakaoka</option>
-                    <option>Henrique Nascimento Borges</option>
-                    <option>Luiz Eduardo Bragatto Da Silva</option>
-                    <option>Simone Aparecida Pereira Dias</option>
+                    <option>Henrique Do Nascimento Borges</option>
+                    <option>Luiz Eduardo Bragatto</option>
+                    <option>Rogério Rojo Garcia</option>
+                    <option>Wellington Carlos Lima</option>
                 </select>
             </div>
         </div>
@@ -49,12 +49,12 @@
         <div class="form-grid">
             <div class="full-width triple-grid">
                 <!-- Data com placeholder para forçar visualização -->
-                <div><label>Data:</label><input type="date" id="data_single"></div>
-                <div><label>Entrada:</label><input type="time" id="ent_single"></div>
-                <div><label>Saída:</label><input type="time" id="sai_single"></div>
+                <div><label for="data_single">Data:</label><input type="date" id="data_single"></div>
+                <div><label for="ent_single">Entrada:</label><input type="time" id="ent_single"></div>
+                <div><label for="sai_single">Saída:</label><input type="time" id="sai_single"></div>
             </div>
             <div class="full-width">
-                <label>Justificativa:</label>
+                <label for="just_single">Justificativa:</label>
                 <input type="text" id="just_single" placeholder="Ex: Esquecimento">
             </div>
         </div>
@@ -66,13 +66,13 @@
             <em>Ex: 15/04(Ter) - 07:00 ás 13h00 - 15:00 ás 20:00 - Viagem para itu</em>
         </div>
         <div style="padding: 0 15px;">
-            <textarea id="multi_ajustes" rows="4" placeholder="Digite os ajustes aqui..."></textarea>
+            <textarea id="multi_ajustes" aria-label="Descrição dos ajustes" aria-describedby="contador-linhas" rows="4" placeholder="Digite os ajustes aqui..."></textarea>
             <div id="contador-linhas" style="font-size:10px; text-align:right; color:#666;">0/10 Linhas</div>
         </div>
 
         <div class="signature-area">
             <div>
-                <canvas id="signature-pad"></canvas>
+                <canvas id="signature-pad" aria-label="Área para assinatura do colaborador"></canvas>
                 <button type="button" class="btn btn-clear" style="margin-top: 5px;"
                     onclick="signaturePad.clear()">Limpar Assinatura</button>
                 <label style="margin-top:5px">ASSINATURA FUNCIONÁRIO</label>
@@ -86,9 +86,10 @@
     </div>
 
     <!-- MODAL DE REVISÃO -->
-    <div id="modal-revisao" class="modal-overlay" style="display:none;">
+    <div id="modal-revisao" role="dialog" aria-modal="true" aria-labelledby="titulo-revisao" class="modal-overlay" style="display:none;">
         <div class="modal-content">
-            <h3>Confirme seus dados</h3>
+            <h3 id="titulo-revisao">Confirme seus dados</h3>
+            <p id="feedback-envio" role="status"></p>
             <div id="resumo-dados"
                 style="text-align:left; background:#f9f9f9; padding:15px; border-radius:5px; margin:15px 0; font-size:13px;">
                 <!-- JS Preenche -->
@@ -101,11 +102,11 @@
     </div>
 
     <!-- MODAL DE SUCESSO -->
-    <div id="modal-sucesso" class="modal-overlay" style="display:none;">
+    <div id="modal-sucesso" role="dialog" aria-modal="true" aria-labelledby="titulo-sucesso" class="modal-overlay" style="display:none;">
         <div class="modal-content">
             <div style="font-size:40px;">✅</div>
-            <h3 class="success-message">Enviado com Sucesso!</h3>
-            <p>Seu líder já recebeu o comunicado.</p>
+            <h3 class="success-message" id="titulo-sucesso">Enviado com Sucesso!</h3>
+            <p>Seu comunicado foi registrado e está disponível para seu líder.</p>
             <p style="font-size:12px; color:#666;">Deseja baixar uma cópia para você?</p>
 
             <div class="modal-actions" style="flex-direction: column;">
@@ -137,6 +138,7 @@
         window.serverTimestamp = serverTimestamp;
     </script>
 
+    <script src="pdf.js"></script>
     <script src="script.js"></script>
 </body>
 

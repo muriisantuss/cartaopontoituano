@@ -1,0 +1,108 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function liderValido(nome) {
+      return nome in [
+        'Andre Iasi Belloti',
+        'Alex Aparecido Rocha',
+        'Gustavo Nakaoka',
+        'Henrique Do Nascimento Borges',
+        'Luiz Eduardo Bragatto',
+        'Rogério Rojo Garcia',
+        'Wellington Carlos Lima'
+      ];
+    }
+
+    function assinaturaValida(valor) {
+      return valor is string
+        && valor.size() > 22
+        && valor.size() <= 450000
+        && valor.matches('^data:image/png;base64,.+$');
+    }
+
+    function horarioValido(valor) {
+      return valor is string
+        && (valor == '' || valor.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$'));
+    }
+
+    function opcoesValidas(a, b) {
+      return a is map
+        && a.keys().hasAll(['data', 'entrada', 'saida', 'justificativa'])
+        && a.keys().hasOnly(['data', 'entrada', 'saida', 'justificativa'])
+        && a.data is string
+        && horarioValido(a.entrada)
+        && horarioValido(a.saida)
+        && a.justificativa is string
+        && a.justificativa.size() <= 4000
+        && b is string
+        && b.size() <= 10000
+        && b.matches('^[^\\n]*(\\n[^\\n]*){0,9}$')
+        && (
+          (a.data == '' && a.entrada == '' && a.saida == '' && b.size() > 0)
+          || (a.data.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+              && a.justificativa.size() > 0
+              && (a.entrada == '' || a.saida == '' || a.entrada < a.saida))
+        );
+    }
+
+    function criacaoValida(dados) {
+      let campos = ['colaborador', 'lider', 'opcaoA', 'opcaoB',
+        'assinaturaColaborador', 'status', 'criadoEm'];
+      return dados.keys().hasAll(campos)
+        && dados.keys().hasOnly(campos)
+        && dados.colaborador is string
+        && dados.colaborador.size() > 0
+        && dados.colaborador.size() <= 200
+        && liderValido(dados.lider)
+        && opcoesValidas(dados.opcaoA, dados.opcaoB)
+        && assinaturaValida(dados.assinaturaColaborador)
+        && dados.status == 'pendente'
+        && dados.criadoEm == request.time;
+    }
+
+    function perfilAutoriza(perfil, nome) {
+      return liderValido(perfil.nome)
+        && (nome == perfil.nome || nome in perfil.get('nomesAnteriores', []));
+    }
+
+    function liderResponsavel(nome) {
+      return request.auth != null
+        && perfilAutoriza(
+          get(/databases/$(database)/documents/lideres/$(request.auth.uid)).data, nome
+        );
+    }
+
+    function transicaoValida(antes, depois) {
+      let alterados = depois.diff(antes).affectedKeys();
+      return (
+        antes.status == 'pendente' && depois.status == 'assinado'
+        && alterados.hasOnly(['status', 'assinaturaLider', 'dataAssinaturaLider'])
+        && assinaturaValida(depois.assinaturaLider)
+        && depois.dataAssinaturaLider is string
+        && depois.dataAssinaturaLider.matches('^[0-9]{2}/[0-9]{2}/[0-9]{4}$')
+      ) || (
+        antes.status == 'assinado' && depois.status == 'pendente'
+        && alterados.hasOnly(['status', 'assinaturaLider', 'dataAssinaturaLider'])
+        && depois.assinaturaLider == null
+        && !depois.keys().hasAny(['dataAssinaturaLider'])
+      ) || (
+        antes.status == 'assinado' && depois.status == 'enviado'
+        && alterados.hasOnly(['status'])
+      );
+    }
+
+    match /lideres/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+    }
+
+    match /comunicados/{id} {
+      allow create: if criacaoValida(request.resource.data);
+      allow get, list: if liderResponsavel(resource.data.lider);
+      allow update: if liderResponsavel(resource.data.lider)
+        && transicaoValida(resource.data, request.resource.data);
+      allow delete: if liderResponsavel(resource.data.lider)
+        && resource.data.status in ['pendente', 'enviado'];
+    }
+  }
+}

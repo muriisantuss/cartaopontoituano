@@ -6,8 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login Líder - Ituano FC</title>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
-    <link rel="icon" type="image/png" sizes="32x32" href="./Ituano_logo.svg">
-    <link rel="shortcut icon" href="favicon.ico" type="image/x-icon">
+    <link rel="icon" type="image/svg+xml" href="./Ituano_logo.svg">
     <link rel="stylesheet" href="style.css">
 </head>
 
@@ -15,25 +14,27 @@
 
     <div class="login-container">
         <header>
+            <img class="escudo" src="Ituano_logo.svg" alt="Ituano FC" width="44" height="44">
             <h2 style="margin:0; font-size: 18px;">ÁREA DO LÍDER</h2>
             <small>Identifique-se para acessar os C.P.s</small>
         </header>
 
         <form id="login-form" class="form-body">
             <div class="full-width">
-                <label>E-mail:</label>
-                <input type="email" id="email" placeholder="seu@email.com" required>
+                <label for="email">E-mail:</label>
+                <input type="email" id="email" autocomplete="username" placeholder="seu@email.com" required>
             </div>
             
             <div class="full-width">
-                <label>Senha:</label>
+                <label for="password">Senha:</label>
                 <div class="password-wrapper">
-                    <input type="password" id="password" placeholder="••••••••" required>
+                    <input type="password" id="password" autocomplete="current-password" placeholder="••••••••" required>
                     <!-- Ícone do Olhinho (Emoji para facilitar, ou SVG) -->
-                    <button type="button" class="toggle-password" onclick="toggleSenha()">👁️</button>
+                    <button type="button" class="toggle-password" aria-label="Visibilidade da senha" aria-pressed="false" onclick="toggleSenha()">👁️</button>
                 </div>
             </div>
 
+            <p id="feedback-login" role="status"></p>
             <div class="btn-container" style="padding: 0;">
                 <button type="submit" class="btn btn-pdf">Entrar</button>
                 <button type="button" class="btn btn-clear" onclick="window.location.href='index.html'">Voltar ao Início</button>
@@ -48,9 +49,11 @@
             
             if (input.type === "password") {
                 input.type = "text";
+                btn.setAttribute('aria-pressed', 'true');
                 btn.innerText = "🔒"; 
             } else {
                 input.type = "password";
+                btn.setAttribute('aria-pressed', 'false');
                 btn.innerText = "👁️";
             }
         }
@@ -77,11 +80,19 @@
             const email = document.getElementById('email').value;
             const senha = document.getElementById('password').value;
 
+            const feedback = document.getElementById('feedback-login');
+            const botao = e.currentTarget.querySelector('[type="submit"]');
+            if (botao.disabled) return;
+            botao.disabled = true;
+            feedback.textContent = 'Entrando…';
             try {
                 await signInWithEmailAndPassword(auth, email, senha);
                 window.location.href = 'dashboard.html'; 
             } catch (error) {
-                alert("Erro ao acessar: Verifique e-mail e senha.");
+                feedback.textContent = error.code === 'auth/network-request-failed'
+                    ? 'Sem conexão. Verifique a internet e tente novamente.'
+                    : 'Não foi possível entrar. Confira seus dados e tente novamente.';
+                botao.disabled = false;
                 console.error(error.code);
             }
         });
