@@ -1,6 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
+  "functions": {
+    "api/cp/*.js": { "includeFiles": "functions/ituano-escudo.png", "maxDuration": 40 }
+  },
   "buildCommand": "node scripts/build-vercel.cjs",
   "outputDirectory": "dist"
 }

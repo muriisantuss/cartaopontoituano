@@ -1,17 +1,17 @@
 const { createHash, randomUUID } = require('node:crypto');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
-const { initializeApp } = require('firebase-admin/app');
-const { getFirestore, FieldValue } = require('firebase-admin/firestore');
+const { FieldValue } = require('firebase-admin/firestore');
 const { getStorage } = require('firebase-admin/storage');
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { jsPDF } = require('jspdf');
 const { PNG } = require('pngjs');
 const CP = require('./cp-model');
 const criarPDF = require('./cp-pdf');
+const { conectarFirestore } = require('./firebase-servidor');
+const { gravarPDF, lerPDF, excluirPDF } = require('./pdf-firestore');
 
-initializeApp();
-const db = getFirestore();
+const db = conectarFirestore();
 const comunicados = db.collection('comunicados');
 const lideres = db.collection('lideres');
 const recibos = db.collection('recibosComunicados');
@@ -192,11 +192,13 @@ function verificarResponsavel(dados, uid) {
     }
 }
 
-function arquivoPDF(caminho) {
-    const bucket = process.env.CP_PDF_BUCKET ||
-        (process.env.FIREBASE_STORAGE_EMULATOR_HOST && process.env.GCLOUD_PROJECT + '.appspot.com');
-    if (!bucket) throw new HttpsError('failed-precondition', 'O armazenamento privado de PDFs precisa ser configurado.');
-    return getStorage().bucket(bucket).file(caminho);
+async function obterBytesPDF(caminho) {
+    if (caminho?.startsWith('pdfsCP/')) return lerPDF(db.doc(caminho));
+    if (!caminho || !process.env.CP_PDF_BUCKET) {
+        throw new HttpsError('not-found', 'PDF arquivado indisponível.');
+    }
+    const [bytes] = await getStorage().bucket(process.env.CP_PDF_BUCKET).file(caminho).download();
+    return bytes;
 }
 
 exports.gerirCP = onCall(opcoes, async requisicao => {
@@ -229,28 +231,23 @@ exports.gerirCP = onCall(opcoes, async requisicao => {
             return { aprovacaoId: novaAprovacao };
         }
         if (acao === 'remover-assinatura' && dados.status === 'assinado' && dados.aprovacaoId === aprovacaoId) {
+            if (dados.pdfReferencia?.startsWith('pdfsCP/')) await excluirPDF(transacao, db.doc(dados.pdfReferencia));
             transacao.update(ref, {
                 status: dados.ultimaDevolucao ? 'devolvido' : 'pendente',
                 assinaturaLider: FieldValue.delete(), classificacao: FieldValue.delete(),
                 dataAssinaturaLider: FieldValue.delete(), horaAssinaturaLider: FieldValue.delete(),
                 observacoesLideranca: FieldValue.delete(), aprovacaoId: FieldValue.delete(), pdfReferencia: FieldValue.delete()
             });
-            return { remover: dados.pdfReferencia };
+            return {};
         }
         if (acao === 'excluir' && !dados.versaoEncaminhada && dados.status === 'pendente' &&
             dados.status === requisicao.data.status && (dados.aprovacaoId ?? null) === (aprovacaoId ?? null)) {
+            if (dados.pdfReferencia?.startsWith('pdfsCP/')) await excluirPDF(transacao, db.doc(dados.pdfReferencia));
             transacao.delete(ref);
-            return { remover: dados.pdfReferencia };
+            return {};
         }
         throw new HttpsError('failed-precondition', 'O comunicado mudou de estado.');
     });
-    if (resultado.remover) {
-        try {
-            await arquivoPDF(resultado.remover).delete({ ignoreNotFound: true });
-        } catch (erro) {
-            console.error('Falha ao remover PDF', erro.code);
-        }
-    }
     return { aprovacaoId: resultado.aprovacaoId ?? null };
 });
 
@@ -309,42 +306,27 @@ exports.obterPdfCP = onCall(opcoes, async requisicao => {
     verificarAprovacao(dados, uid, requisicao.data?.aprovacaoId);
     const caminho = await prepararPdf(ref, dados, uid);
     if (requisicao.data?.somentePreparar === true) return { pronto: true };
-    const [bytes] = await arquivoPDF(caminho).download();
+    const bytes = await obterBytesPDF(caminho);
     verificarAprovacao((await ref.get()).data(), uid, dados.aprovacaoId);
     return { arquivo: bytes.toString('base64') };
 });
 
 async function prepararPdf(ref, dados, uid) {
     if (dados.pdfReferencia) return dados.pdfReferencia;
-    const caminho = 'pdfs-comunicados/' + ref.id + '/' + dados.aprovacaoId + '.pdf';
-    const arquivo = arquivoPDF(caminho);
+    const arquivo = db.collection('pdfsCP').doc(dados.aprovacaoId);
     const pdf = criarPDF(jsPDF, escudo, { ...dados,
         assinaturaColaborador: recortarAssinatura(dados.assinaturaColaborador),
         assinaturaLider: recortarAssinatura(dados.assinaturaLider)
     });
     const bytes = Buffer.from(pdf.output('arraybuffer'));
-    try {
-        await arquivo.save(bytes, {
-            resumable: false, preconditionOpts: { ifGenerationMatch: 0 },
-            metadata: { contentType: 'application/pdf', cacheControl: 'private, no-store' }
-        });
-    } catch (erro) {
-        if (Number(erro.code) !== 412) throw erro;
-    }
-    const publicado = await db.runTransaction(async transacao => {
+    return db.runTransaction(async transacao => {
         const atual = (await transacao.get(ref)).data();
-        if (atual?.aprovacaoId !== dados.aprovacaoId || atual.liderUid !== uid) {
-            // Uma devolução concorrente pode ter consolidado a versão no histórico.
-            return (await transacao.get(ref.collection('encaminhamentos').doc(dados.aprovacaoId))).exists;
-        }
-        if (!atual.pdfReferencia) transacao.update(ref, { pdfReferencia: caminho });
-        return true;
+        verificarAprovacao(atual, uid, dados.aprovacaoId);
+        if (atual.pdfReferencia) return atual.pdfReferencia;
+        gravarPDF(transacao, arquivo, bytes);
+        transacao.update(ref, { pdfReferencia: arquivo.path });
+        return arquivo.path;
     });
-    if (!publicado) {
-        await arquivo.delete({ ignoreNotFound: true });
-        throw new HttpsError('failed-precondition', 'A aprovação deste C.P. mudou.');
-    }
-    return caminho;
 }
 
 function recortarAssinatura(assinatura) {
@@ -564,6 +546,6 @@ exports.pdfEncaminhadoCP = onCall(opcoes, async requisicao => {
     if (!versao || (!ehLider && versao.exclusaoLixeiraRH)) {
         throw new HttpsError('not-found', 'Versão indisponível.');
     }
-    const [bytes] = await arquivoPDF(versao.pdfReferencia).download();
+    const bytes = await obterBytesPDF(versao.pdfReferencia);
     return { arquivo: bytes.toString('base64') };
 });

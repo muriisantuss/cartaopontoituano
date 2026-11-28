@@ -51,7 +51,7 @@ não altera o documento nem o recibo no Firestore.
 
 ### Homologação local
 
-1. Instale as dependências com `npm --prefix functions ci`. Use Node.js 22,
+1. Instale as dependências com `npm ci`. Use Node.js 22,
    Java 21 e Firebase CLI.
 2. Mantenha o Live Server em `http://127.0.0.1:5501/`. Na raiz do projeto,
    execute `firebase emulators:start --project demo-ituano-cp`.
@@ -137,25 +137,26 @@ pendências e devoluções da gestão e no topo da caixa do RH.
 
 ### Publicação em etapas
 
-1. Confira a correspondência entre os UIDs de Authentication e os perfis
-   `lideres/{uid}`. Configure Cloud Functions
-   no projeto Firebase com plano Blaze. Crie um bucket privado com prevenção
-   de acesso público para PDFs e dê à conta de serviço das funções acesso
-   aos objetos nesse bucket. Defina `CP_PDF_BUCKET` em
-   `functions/.env.<id-do-projeto>`. O arquivo `storage.emulator.rules`
-   serve para testes locais. Publique os componentes indicados nos comandos abaixo.
-2. Confira os índices existentes no projeto e incorpore os demais ao arquivo
-   de índices antes de publicá-lo. Publique as regras e índices com
-   `firebase deploy --only firestore --project <id-do-projeto>` e as funções
-   com `firebase deploy --only functions --project <id-do-projeto>`. Aguarde
-   os índices ficarem disponíveis.
-3. A Vercel gera a prévia da branch `melhorias` e publica `main` em produção.
-   `vercel.json` usa `node scripts/build-vercel.cjs` para publicar os arquivos
-   do navegador a partir de `dist/`. A prévia também usa o Firebase de
-   produção. Confira o envio, os acessos do líder e do RH, os PDFs e a
-   leitura dos registros históricos antes de promover a versão.
-4. Depois da troca, retire a permissão de criação legada em
-   `firestore.rules` e republique as regras. A criação legada está habilitada
-   nesta versão das regras para permitir a transição. Para reverter o
+1. Confira os UIDs de Authentication e os perfis `lideres/{uid}` e `rh/{uid}`.
+   A prévia de testes pessoais usa a Vercel Hobby e o Firebase Spark.
+   A API da Vercel verifica os tokens do Firebase. Firestore guarda os C.P.s
+   e cada versão do PDF em uma coleção privada. Os PDFs maiores são divididos
+   em documentos menores. Acompanhe a cota do Firestore no console.
+2. Configure a [federação OIDC da Vercel](https://vercel.com/docs/oidc/gcp)
+   para a conta de serviço dedicada com `roles/datastore.user`. Restrinja
+   o provedor ao ID do projeto da Vercel e ao ambiente `preview`. Use
+   `GCP_PROJECT_ID`, `GCP_PROJECT_NUMBER`, `GCP_WORKLOAD_IDENTITY_POOL_ID`,
+   `GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID` e `GCP_SERVICE_ACCOUNT_EMAIL`
+   nas variáveis da prévia da branch `melhorias`. A credencial é obtida em
+   tempo de execução.
+3. Publique as regras e índices com
+   `firebase deploy --only firestore --project <id-do-projeto>` e aguarde
+   os índices. A Vercel publica o conteúdo de `dist/` e a API de `api/cp/`
+   na prévia da branch `melhorias`. `main` é a branch de produção. Valide o
+   envio, os acessos do líder e do RH, os PDFs e a leitura dos registros
+   históricos antes da troca.
+4. Depois da troca, retire a permissão de criação legada e de exclusão
+   direta de enviados legados em `firestore.rules`. Essas permissões
+   mantêm o site antigo compatível durante a prévia. Para reverter o
    formulário, mantenha o painel compatível e preserve os registros e recibos
    2.0 já gravados.

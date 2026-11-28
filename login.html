@@ -35,7 +35,7 @@
             </div>
 
             <p id="feedback-login" role="status"></p>
-            <p id="login-producao" hidden>Você está no ambiente de teste. <a href="login.html?emuladores=0">Entrar com uma conta do clube</a></p>
+            <p id="login-producao" hidden>Você está nos emuladores locais. <a href="https://cp-comunicado-git-melhorias-muriisantuss-projects.vercel.app/login.html">Abrir a prévia da Vercel</a></p>
             <div class="btn-container" style="padding: 0;">
                 <button type="submit" class="btn btn-pdf">Entrar</button>
                 <button type="button" class="btn btn-clear" id="voltar-inicio">Voltar ao Início</button>
@@ -86,7 +86,7 @@
             } catch (error) {
                 if (error.code === 'auth/network-request-failed') {
                     feedback.textContent = emuladores
-                        ? 'O emulador de login está indisponível. Para usar sua conta do clube, abra o link abaixo.'
+                        ? 'O emulador de login está indisponível. Para usar sua conta do clube, abra a prévia da Vercel.'
                         : 'Não foi possível conectar ao Firebase de produção. Tente novamente.';
                 } else {
                     feedback.textContent = 'Não foi possível entrar. Confira seus dados e tente novamente.';

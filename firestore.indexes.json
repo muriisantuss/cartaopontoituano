@@ -26,6 +26,8 @@
     }
   ],
   "fieldOverrides": [
+    { "collectionGroup": "pdfsCP", "fieldPath": "bytes", "indexes": [] },
+    { "collectionGroup": "partesPDF", "fieldPath": "bytes", "indexes": [] },
     { "collectionGroup": "entregasRH", "fieldPath": "busca", "indexes": [] },
     { "collectionGroup": "encaminhamentos", "fieldPath": "dados", "indexes": [] },
     { "collectionGroup": "comunicados", "fieldPath": "movimentacoes", "indexes": [] },

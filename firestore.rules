@@ -118,7 +118,7 @@ service cloud.firestore {
         && transicaoValida(resource.data, request.resource.data);
       allow delete: if resource.data.get('versaoSchema', 1) == 1
         && liderResponsavel(resource.data.lider)
-        && resource.data.status == 'pendente';
+        && resource.data.status in ['pendente', 'enviado'];
     }
   }
 }
