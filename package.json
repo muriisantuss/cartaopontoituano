@@ -2,10 +2,13 @@
   "name": "ituano-cp-digital",
   "private": true,
   "engines": { "node": "22.x" },
-  "workspaces": ["functions"],
   "dependencies": {
     "@google-cloud/firestore": "9.4.1",
     "@vercel/oidc": "5.0.0",
-    "google-auth-library": "11.3.4"
+    "firebase-admin": "14.5.1",
+    "firebase-functions": "7.4.0",
+    "google-auth-library": "11.3.4",
+    "jspdf": "4.2.1",
+    "pngjs": "7.0.0"
   }
 }

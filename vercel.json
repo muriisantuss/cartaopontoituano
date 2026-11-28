@@ -4,6 +4,7 @@
   "functions": {
     "api/cp/*.js": { "includeFiles": "functions/ituano-escudo.png", "maxDuration": 40 }
   },
+  "installCommand": "npm ci --no-audit --no-fund",
   "buildCommand": "node scripts/build-vercel.cjs",
   "outputDirectory": "dist"
 }
