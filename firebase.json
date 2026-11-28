@@ -1,6 +1,7 @@
 {
   "functions": {
     "source": ".",
+    "runtime": "nodejs22",
     "ignore": ["node_modules", ".git", ".vercel", "dist", "firebase-debug.log", "firebase-debug.*.log", "*.local"]
   },
   "firestore": {

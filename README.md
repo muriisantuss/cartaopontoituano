@@ -149,6 +149,8 @@ pendências e devoluções da gestão e no topo da caixa do RH.
    `GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID` e `GCP_SERVICE_ACCOUNT_EMAIL`
    nas variáveis da prévia da branch `melhorias`. A credencial é obtida em
    tempo de execução.
+   No Node.js 22 da Vercel, defina `NODE_OPTIONS=--experimental-require-module`
+   para carregar a dependência ESM do Firebase Admin.
 3. Publique as regras e índices com
    `firebase deploy --only firestore --project <id-do-projeto>` e aguarde
    os índices. A Vercel publica o conteúdo de `dist/` e a API de `api/cp/`
