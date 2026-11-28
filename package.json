@@ -1,6 +1,7 @@
 {
   "name": "ituano-cp-digital",
   "private": true,
+  "main": "functions/index.js",
   "engines": { "node": "22.x" },
   "dependencies": {
     "@google-cloud/firestore": "9.4.1",
