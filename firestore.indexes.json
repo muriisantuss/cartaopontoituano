@@ -1,0 +1,35 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "comunicados",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "liderUid", "order": "ASCENDING" },
+        { "fieldPath": "protocolo", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "comunicados",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "liderUid", "order": "ASCENDING" },
+        { "fieldPath": "status", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "comunicados",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "lider", "order": "ASCENDING" },
+        { "fieldPath": "status", "order": "ASCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": [
+    { "collectionGroup": "entregasRH", "fieldPath": "busca", "indexes": [] },
+    { "collectionGroup": "encaminhamentos", "fieldPath": "dados", "indexes": [] },
+    { "collectionGroup": "comunicados", "fieldPath": "movimentacoes", "indexes": [] },
+    { "collectionGroup": "comunicados", "fieldPath": "assinaturaColaborador", "indexes": [] },
+    { "collectionGroup": "comunicados", "fieldPath": "assinaturaLider", "indexes": [] }
+  ]
+}

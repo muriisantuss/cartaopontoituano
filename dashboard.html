@@ -11,7 +11,7 @@
     
     <!-- Bibliotecas Essenciais -->
     <script src="https://cdn.jsdelivr.net/npm/signature_pad@4.0.0/dist/signature_pad.umd.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js"></script>
 </head>
 
 <body class="dashboard-page">
@@ -27,10 +27,41 @@
         </header>
 
         <nav class="filter-nav">
-            <button class="filter-btn active" onclick="window.filtrar('pendente')">Pendentes</button>
-            <button class="filter-btn" onclick="window.filtrar('assinado')">Assinados</button>
-            <button class="filter-btn" onclick="window.filtrar('enviado')">Enviados</button>
+            <button class="filter-btn active" data-aba="pendente">Pendentes</button>
+            <button class="filter-btn" data-aba="devolvido">Devolvidos</button>
+            <button class="filter-btn" data-aba="assinado">Assinados</button>
+            <button class="filter-btn" data-aba="enviado">Enviados</button>
         </nav>
+        <div id="avisos-gestao" class="cp-avisos-fila" hidden>
+            <p id="resumo-fila-gestao" role="status"></p>
+            <button type="button" class="btn-small" id="ver-pendentes-aviso">Ver pendentes</button>
+            <button type="button" class="btn-small" id="ver-devolvidos-aviso">Ver devolvidos</button>
+        </div>
+        <p id="feedback-gestao" class="cp-feedback cp-feedback-painel" role="status"></p>
+        <form id="buscar-protocolo" class="cp-busca">
+            <div class="cp-filtros">
+                <label>Colaborador ou justificativa<input type="search" id="busca-gestao" placeholder="Ex.: Maria ou consulta médica"></label>
+                <button type="submit" class="btn-small">Buscar</button>
+                <button type="reset" class="btn-small">Limpar</button>
+            </div>
+            <details>
+                <summary>Filtros de pesquisa</summary>
+                <div class="cp-filtros">
+                    <label>Pesquisar por data<select id="referencia-data-gestao">
+                        <option value="movimentacao">Movimentação</option><option value="registro">Registro do C.P.</option>
+                    </select></label>
+                    <label>Data inicial ou única<input type="text" inputmode="numeric" id="data-gestao" maxlength="10" placeholder="DD/MM/AAAA"></label>
+                    <label>Até<input type="text" inputmode="numeric" id="fim-gestao" maxlength="10" placeholder="DD/MM/AAAA"></label>
+                    <label>Modalidade<select id="modalidade-gestao"><option value="">Todas</option></select></label>
+                    <label>Situação<select id="situacao-gestao">
+                        <option value="">Todas</option><option value="pendente">Pendentes</option>
+                        <option value="devolvido">Devolvidos</option><option value="assinado">Assinados</option>
+                        <option value="enviado">Enviados</option>
+                    </select></label>
+                </div>
+            </details>
+        </form>
+        <p id="escopo-busca-gestao" class="cp-nota cp-escopo-busca" role="status" hidden></p>
 
         <main id="cp-list" class="cp-list-grid">
             <p style="text-align:center; color:#999; margin-top:20px;">Conectando ao banco de dados...</p>
@@ -45,6 +76,14 @@
             <div id="detalhes-cp" style="background:#f9f9f9; padding:15px; border-radius:5px; margin-bottom:15px; font-size:13px; color:#333; max-height: 300px; overflow-y: auto;">
                 <!-- O JS preenche aqui -->
             </div>
+            <label id="classificacao-cp" hidden>Classificação
+                <select id="classificacao-gestao">
+                    <option value="">Sem classificação</option>
+                </select>
+            </label>
+            <label class="cp-observacoes-gestao">Observações da Liderança (opcional)
+                <textarea id="observacoes-gestao" rows="3" maxlength="1000" placeholder="Acrescente informações para o documento final"></textarea>
+            </label>
 
             <div class="signature-box">
                 <label style="display:block; text-align:left; font-weight:bold;">Assinatura do Líder:</label>
@@ -66,7 +105,7 @@
         <p id="feedback-compartilhar" role="status"></p>
         <div class="modal-actions">
             <button type="button" class="btn btn-pdf" id="compartilhar-arquivo">Compartilhar PDF</button>
-            <button type="button" class="btn btn-clear" id="baixar-arquivo">Baixar PDF</button>
+            <button type="button" class="btn btn-clear" id="visualizar-compartilhamento">Visualizar</button>
             <button type="button" class="btn btn-clear" id="marcar-enviado">Marcar como enviado</button>
             <form method="dialog"><button class="btn btn-clear">Fechar</button></form>
         </div>
@@ -74,22 +113,9 @@
 
     <!-- Configuração Inline do Firebase -->
     <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getFirestore, collection, query, where, onSnapshot, doc, getDoc, runTransaction, deleteField } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-        import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-
-        const firebaseConfig = {
-            apiKey: "AIzaSyDNAbGdw3dEcMKwhVpmuHFQRDRcNzUukt4",
-            authDomain: "cp-digital-ituano.firebaseapp.com",
-            projectId: "cp-digital-ituano",
-            storageBucket: "cp-digital-ituano.firebasestorage.app",
-            messagingSenderId: "55279662139",
-            appId: "1:55279662139:web:d20a99e015631a45e0d81e"
-        };
-
-        const app = initializeApp(firebaseConfig);
-        const db = getFirestore(app);
-        const auth = getAuth(app);
+        import { collection, query, where, onSnapshot, doc, getDoc, runTransaction, deleteField } from "https://www.gstatic.com/firebasejs/12.9.0/firebase-firestore.js";
+        import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.9.0/firebase-auth.js";
+        import { auth, db, chamar, paginaFirebase } from "./firebase-client.js";
 
         // Expondo ferramentas para o dashboard.js
         window.db = db;
@@ -103,17 +129,20 @@
         window.runTransaction = runTransaction;
         window.deleteField = deleteField;
         window.signOut = signOut;
+        window.chamarCP = chamar;
+        window.paginaFirebase = paginaFirebase;
 
         onAuthStateChanged(auth, (user) => {
-            if (user) {
+            if (user && !user.isAnonymous) {
                 // Dispara o evento para iniciar o dashboard.js
                 window.dispatchEvent(new Event('firebaseReady'));
             } else {
-                window.location.href = 'login.html';
+                window.location.href = paginaFirebase('login.html');
             }
         });
     </script>
 
+    <script src="functions/cp-model.js"></script>
     <script src="pdf.js"></script>
     <script src="dashboard.js"></script>
 </body>

@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login Líder - Ituano FC</title>
+    <title>Acesso da gestão - Ituano FC</title>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
     <link rel="icon" type="image/svg+xml" href="./Ituano_logo.svg">
     <link rel="stylesheet" href="style.css">
@@ -15,7 +15,7 @@
     <div class="login-container">
         <header>
             <img class="escudo" src="Ituano_logo.svg" alt="Ituano FC" width="44" height="44">
-            <h2 style="margin:0; font-size: 18px;">ÁREA DO LÍDER</h2>
+            <h2 style="margin:0; font-size: 18px;">ÁREA DA GESTÃO</h2>
             <small>Identifique-se para acessar os C.P.s</small>
         </header>
 
@@ -35,9 +35,10 @@
             </div>
 
             <p id="feedback-login" role="status"></p>
+            <p id="login-producao" hidden>Você está no ambiente de teste. <a href="login.html?emuladores=0">Entrar com uma conta do clube</a></p>
             <div class="btn-container" style="padding: 0;">
                 <button type="submit" class="btn btn-pdf">Entrar</button>
-                <button type="button" class="btn btn-clear" onclick="window.location.href='index.html'">Voltar ao Início</button>
+                <button type="button" class="btn btn-clear" id="voltar-inicio">Voltar ao Início</button>
             </div>
         </form>
     </div>
@@ -60,24 +61,18 @@
     </script>
 
     <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.9.0/firebase-app.js";
-        import { getAuth, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/12.9.0/firebase-auth.js";
+        import { signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/12.9.0/firebase-auth.js";
+        import { auth, emuladores, paginaFirebase } from "./firebase-client.js";
 
-        const firebaseConfig = {
-            apiKey: "AIzaSyDNAbGdw3dEcMKwhVpmuHFQRDRcNzUukt4",
-            authDomain: "cp-digital-ituano.firebaseapp.com",
-            projectId: "cp-digital-ituano",
-            storageBucket: "cp-digital-ituano.firebasestorage.app",
-            messagingSenderId: "55279662139",
-            appId: "1:55279662139:web:d20a99e015631a45e0d81e"
-        };
+        document.getElementById('login-producao').hidden = !emuladores;
 
-        const app = initializeApp(firebaseConfig);
-        const auth = getAuth(app);
+        document.getElementById('voltar-inicio').addEventListener('click', () => {
+            window.location.href = paginaFirebase('index.html');
+        });
 
         document.getElementById('login-form').addEventListener('submit', async (e) => {
             e.preventDefault();
-            const email = document.getElementById('email').value;
+            const email = document.getElementById('email').value.trim();
             const senha = document.getElementById('password').value;
 
             const feedback = document.getElementById('feedback-login');
@@ -87,11 +82,15 @@
             feedback.textContent = 'Entrando…';
             try {
                 await signInWithEmailAndPassword(auth, email, senha);
-                window.location.href = 'dashboard.html'; 
+                window.location.href = paginaFirebase('dashboard.html');
             } catch (error) {
-                feedback.textContent = error.code === 'auth/network-request-failed'
-                    ? 'Sem conexão. Verifique a internet e tente novamente.'
-                    : 'Não foi possível entrar. Confira seus dados e tente novamente.';
+                if (error.code === 'auth/network-request-failed') {
+                    feedback.textContent = emuladores
+                        ? 'O emulador de login está indisponível. Para usar sua conta do clube, abra o link abaixo.'
+                        : 'Não foi possível conectar ao Firebase de produção. Tente novamente.';
+                } else {
+                    feedback.textContent = 'Não foi possível entrar. Confira seus dados e tente novamente.';
+                }
                 botao.disabled = false;
                 console.error(error.code);
             }

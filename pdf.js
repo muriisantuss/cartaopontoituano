@@ -15,34 +15,44 @@ function criarDocumentoPDF(dados, copia = false) {
 
     doc.setTextColor(0, 0, 0);
     doc.setFontSize(11);
-    doc.text(`Colaborador: ${dados.colaborador}`, 20, 45);
-    doc.text(`Líder: ${dados.lider}`, 20, 52);
+    function nomeIdentificado(rotulo, nome, y) {
+        doc.setFont('helvetica', 'normal');
+        const prefixo = rotulo + ':';
+        const recuo = doc.getTextWidth(prefixo + ' ');
+        doc.text(prefixo, 20, y);
+        doc.setFont('helvetica', 'bold');
+        const linhas = doc.splitTextToSize((nome ?? '').toLocaleUpperCase('pt-BR'), 170 - recuo);
+        doc.text(linhas, 20 + recuo, y);
+        return y + linhas.length * 5;
+    }
+    const linhaLider = Math.max(52, nomeIdentificado('Colaborador', dados.colaborador, 45));
+    const ajusteIdentificacao = Math.max(0, nomeIdentificado('Líder responsável', dados.lider, linhaLider) - 58);
 
     doc.setFillColor(245, 245, 245);
-    doc.rect(20, 60, 170, 7, 'F');
+    doc.rect(20, 60 + ajusteIdentificacao, 170, 7, 'F');
     doc.setFontSize(9);
-    doc.text("OPÇÃO A: AJUSTE DE DIA ÚNICO", 25, 65);
+    doc.text("OPÇÃO A: AJUSTE DE DIA ÚNICO", 25, 65 + ajusteIdentificacao);
     doc.setFontSize(10);
 
     if (dados.opcaoA && dados.opcaoA.data) {
         const dataF = dados.opcaoA.data.split('-').reverse().join('/');
-        doc.text(`Data: ${dataF} | Entrada: ${dados.opcaoA.entrada} | Saída: ${dados.opcaoA.saida}`, 20, 73);
-        doc.text(`Justificativa: ${dados.opcaoA.justificativa}`, 20, 79);
+        doc.text(`Data: ${dataF} | Entrada: ${dados.opcaoA.entrada} | Saída: ${dados.opcaoA.saida}`, 20, 73 + ajusteIdentificacao);
+        doc.text(`Justificativa: ${dados.opcaoA.justificativa}`, 20, 79 + ajusteIdentificacao);
     } else {
-        doc.text("--- Não preenchido ---", 20, 73);
+        doc.text("--- Não preenchido ---", 20, 73 + ajusteIdentificacao);
     }
 
     doc.setFillColor(245, 245, 245);
-    doc.rect(20, 90, 170, 7, 'F');
+    doc.rect(20, 90 + ajusteIdentificacao, 170, 7, 'F');
     doc.setFontSize(9);
-    doc.text("OPÇÃO B: MÚLTIPLOS DIAS / PERÍODO", 25, 95);
+    doc.text("OPÇÃO B: MÚLTIPLOS DIAS / PERÍODO", 25, 95 + ajusteIdentificacao);
     doc.setFontSize(9);
 
     if (dados.opcaoB) {
         const splitMulti = doc.splitTextToSize(dados.opcaoB, 170);
-        doc.text(splitMulti, 20, 103);
+        doc.text(splitMulti, 20, 103 + ajusteIdentificacao);
     } else {
-        doc.text("--- Não preenchido ---", 20, 103);
+        doc.text("--- Não preenchido ---", 20, 103 + ajusteIdentificacao);
     }
 
     doc.setFontSize(9);
@@ -51,17 +61,28 @@ function criarDocumentoPDF(dados, copia = false) {
     doc.text("(  ) Banco de Horas  (  ) Descontar Horas (  ) Descontar + DSR", 20, 202);
 
     doc.line(20, 240, 90, 240);
-    doc.text("Assinatura Funcionário", 35, 245);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Assinatura do Funcionário (a)', 55, 245, { align: 'center' });
 
-    if (dados.assinaturaColaborador) {
-        doc.addImage(dados.assinaturaColaborador, 'PNG', 30, 215, 50, 20);
+    function imagemAssinatura(imagem, centro) {
+        if (!imagem) return;
+        const { width, height } = doc.getImageProperties(imagem);
+        const escala = Math.min(50 / width, 20 / height);
+        const largura = width * escala;
+        const altura = height * escala;
+        doc.addImage(imagem, 'PNG', centro - largura / 2, 235 - altura, largura, altura);
     }
+    imagemAssinatura(dados.assinaturaColaborador, 55);
 
     doc.line(120, 240, 190, 240);
-    doc.text(copia ? "Assinatura da Gestão (Pendente)" : "Assinatura da Gestão", 135, 245);
+    doc.text(copia ? 'Assinatura da Gestão (Pendente)' : 'Assinatura da Gestão', 155, 245, { align: 'center' });
 
-    if (!copia && dados.assinaturaLider) {
-        doc.addImage(dados.assinaturaLider, 'PNG', 130, 215, 50, 20);
+    if (!copia) imagemAssinatura(dados.assinaturaLider, 155);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7);
+    if (!copia && dados.dataAssinaturaLider) {
+        const hora = dados.horaAssinaturaLider ? ' às ' + dados.horaAssinaturaLider : '';
+        doc.text('Assinado em ' + dados.dataAssinaturaLider + hora, 155, 250, { align: 'center' });
     }
 
     if (logoItuano.length > 50) {
@@ -78,6 +99,27 @@ function criarDocumentoPDF(dados, copia = false) {
             doc.addImage(logoItuano, 'PNG', xTopo, yTopo, wTopo, hTopo);
         } catch (e) {
             console.log("Erro ao carregar logo no PDF", e);
+        }
+    }
+
+    const observacoes = !copia && dados.observacoesLideranca?.trim();
+    if (observacoes) {
+        doc.setFontSize(9);
+        const linhas = doc.splitTextToSize(observacoes, 170);
+        let y = 260;
+        for (let indice = 0; indice < linhas.length;) {
+            doc.setFont('helvetica', 'bold');
+            doc.text(indice ? 'Observações da Liderança (continuação)' : 'Observações da Liderança', 20, y);
+            doc.setFont('helvetica', 'normal');
+            y += 5;
+            while (indice < linhas.length && y <= 277) {
+                doc.text(linhas[indice++], 20, y);
+                y += 4.5;
+            }
+            if (indice < linhas.length) {
+                doc.addPage();
+                y = 25;
+            }
         }
     }
 

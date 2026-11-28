@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Comunicados do RH | Ituano FC</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" href="Ituano_logo.svg">
+    <script src="functions/cp-model.js" defer></script>
+    <script type="module" src="rh.js"></script>
+</head>
+<body class="cp-page">
+    <main class="cp-site">
+        <header class="cp-masthead">
+            <img src="Ituano_logo.svg" alt="Ituano FC" width="50" height="51">
+            <div><span>Ituano Futebol Clube</span><h1>Comunicados do RH</h1></div>
+            <button id="sair-rh" class="cp-secondary">Sair</button>
+        </header>
+        <section class="cp-panel" aria-label="Comunicados">
+            <nav id="abas-rh" class="cp-abas-rh" aria-label="Pastas do RH" hidden>
+                <button type="button" class="cp-secondary" id="recebidos-rh" aria-pressed="true">Recebidos</button>
+                <button type="button" class="cp-secondary" id="lixeira-rh" aria-pressed="false">Lixeira</button>
+            </nav>
+            <div id="acoes-lixeira-rh" class="cp-abas-rh" hidden>
+                <button type="button" class="cp-secondary cp-perigo" id="excluir-periodo-rh">Excluir por período</button>
+            </div>
+            <div id="avisos-rh" class="cp-avisos-fila" hidden>
+                <p id="resumo-rh" role="status"></p>
+                <button type="button" class="cp-secondary" id="mostrar-nao-vistos-rh">Ver não vistos</button>
+            </div>
+            <p id="feedback-acao-rh" class="cp-feedback" role="status"></p>
+            <form class="cp-busca" id="filtros-rh" hidden>
+                <div class="cp-filtros">
+                    <label>Colaborador ou justificativa<input type="search" id="busca-rh" placeholder="Ex.: Maria ou consulta médica"></label>
+                    <button type="submit" class="cp-primary">Filtrar</button>
+                    <button type="reset" class="cp-secondary">Limpar</button>
+                </div>
+                <div class="cp-filtros cp-organizacao-rh">
+                    <label>Organização<select id="organizacao-rh">
+                        <option value="">Todos</option>
+                        <option value="nao-visto">Não vistos</option>
+                        <option value="visto">Já vistos</option>
+                        <option value="impresso">Já impressos</option>
+                        <option value="nao-impresso">Ainda não impressos</option>
+                    </select></label>
+                    <label>Ordenar por data de envio<select id="ordem-rh">
+                        <option value="recente">Mais recentes primeiro</option>
+                        <option value="antigo">Mais antigos primeiro</option>
+                    </select></label>
+                </div>
+                <details>
+                    <summary>Filtros de pesquisa</summary>
+                    <div class="cp-filtros">
+                        <label>Líder<select id="lider-rh"><option value="">Todos</option></select></label>
+                        <label>Pesquisar por data<select id="referencia-data-rh">
+                            <option value="movimentacao">Movimentação</option><option value="encaminhamento">Primeiro envio ao RH</option>
+                        </select></label>
+                        <label>De<input id="inicio-rh" inputmode="numeric" placeholder="DD/MM/AAAA" maxlength="10"></label>
+                        <label>Até<input id="fim-rh" inputmode="numeric" placeholder="DD/MM/AAAA" maxlength="10"></label>
+                        <label>Modalidade<select id="modalidade-rh"><option value="">Todas</option></select></label>
+                        <label>Situação<select id="situacao-rh">
+                            <option value="">Todas</option><option value="encaminhado">Recebido</option>
+                            <option value="devolvido">Devolvido ao líder</option>
+                            <option value="excluido">Excluído na gestão</option>
+                        </select></label>
+                    </div>
+                </details>
+            </form>
+            <p id="feedback-rh" role="status">Verificando acesso…</p>
+            <div id="lista-rh"></div>
+        </section>
+    </main>
+    <dialog id="detalhe-rh" aria-labelledby="titulo-detalhe-rh">
+        <form method="dialog" class="cp-actions"><button class="cp-secondary">Fechar</button></form>
+        <h2 id="titulo-detalhe-rh"></h2>
+        <p id="feedback-detalhe-rh" role="status"></p>
+        <div id="versoes-rh"></div>
+    </dialog>
+    <dialog id="devolucao-rh" aria-labelledby="titulo-devolucao-rh">
+        <h2 id="titulo-devolucao-rh">Devolver ao líder</h2>
+        <form id="form-devolucao">
+            <label>Motivo<textarea id="motivo-devolucao" required maxlength="1000" rows="4"></textarea></label>
+            <p id="feedback-devolucao" role="status"></p>
+            <div class="cp-actions">
+                <button class="cp-secondary" type="button" id="cancelar-devolucao">Cancelar</button>
+                <button class="cp-primary" type="submit">Confirmar devolução</button>
+            </div>
+        </form>
+    </dialog>
+    <dialog id="periodo-lixeira-rh" aria-labelledby="titulo-periodo-rh">
+        <h2 id="titulo-periodo-rh">Excluir C.P.s da lixeira</h2>
+        <p>Selecione o período em que os C.P.s foram movidos para a lixeira (horário de São Paulo).</p>
+        <form id="form-periodo-rh">
+            <div class="cp-filtros">
+                <label>Data inicial<input id="excluir-inicio-rh" inputmode="numeric" placeholder="DD/MM/AAAA" maxlength="10" required></label>
+                <label>Data final<input id="excluir-fim-rh" inputmode="numeric" placeholder="DD/MM/AAAA" maxlength="10" required></label>
+            </div>
+            <p id="feedback-periodo-rh" role="status"></p>
+            <div class="cp-actions">
+                <button type="button" class="cp-secondary" id="cancelar-periodo-rh">Cancelar</button>
+                <button type="submit" class="cp-secondary cp-perigo">Excluir selecionados</button>
+            </div>
+        </form>
+    </dialog>
+</body>
+</html>

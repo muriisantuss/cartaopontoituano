@@ -77,15 +77,18 @@ service cloud.firestore {
       let alterados = depois.diff(antes).affectedKeys();
       return (
         antes.status == 'pendente' && depois.status == 'assinado'
-        && alterados.hasOnly(['status', 'assinaturaLider', 'dataAssinaturaLider'])
+        && alterados.hasOnly(['status', 'assinaturaLider', 'dataAssinaturaLider', 'horaAssinaturaLider', 'observacoesLideranca'])
         && assinaturaValida(depois.assinaturaLider)
         && depois.dataAssinaturaLider is string
         && depois.dataAssinaturaLider.matches('^[0-9]{2}/[0-9]{2}/[0-9]{4}$')
+        && horarioValido(depois.get('horaAssinaturaLider', ''))
+        && depois.get('observacoesLideranca', '') is string
+        && depois.get('observacoesLideranca', '').size() <= 1000
       ) || (
         antes.status == 'assinado' && depois.status == 'pendente'
-        && alterados.hasOnly(['status', 'assinaturaLider', 'dataAssinaturaLider'])
+        && alterados.hasOnly(['status', 'assinaturaLider', 'dataAssinaturaLider', 'horaAssinaturaLider', 'observacoesLideranca'])
         && depois.assinaturaLider == null
-        && !depois.keys().hasAny(['dataAssinaturaLider'])
+        && !depois.keys().hasAny(['dataAssinaturaLider', 'horaAssinaturaLider', 'observacoesLideranca'])
       ) || (
         antes.status == 'assinado' && depois.status == 'enviado'
         && alterados.hasOnly(['status'])
@@ -96,13 +99,26 @@ service cloud.firestore {
       allow get: if request.auth != null && request.auth.uid == uid;
     }
 
+    match /rh/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+    }
+
+    match /entregasRH/{id} {
+      allow read: if request.auth != null
+        && get(/databases/$(database)/documents/rh/$(request.auth.uid)).data.ativo == true;
+    }
+
     match /comunicados/{id} {
       allow create: if criacaoValida(request.resource.data);
-      allow get, list: if liderResponsavel(resource.data.lider);
-      allow update: if liderResponsavel(resource.data.lider)
+      // Os documentos 2.0 usam liderNome para exibição e liderUid para autorização.
+      allow get, list: if (request.auth != null && resource.data.liderUid == request.auth.uid)
+        || liderResponsavel(resource.data.lider);
+      allow update: if resource.data.get('versaoSchema', 1) == 1
+        && liderResponsavel(resource.data.lider)
         && transicaoValida(resource.data, request.resource.data);
-      allow delete: if liderResponsavel(resource.data.lider)
-        && resource.data.status in ['pendente', 'enviado'];
+      allow delete: if resource.data.get('versaoSchema', 1) == 1
+        && liderResponsavel(resource.data.lider)
+        && resource.data.status == 'pendente';
     }
   }
 }

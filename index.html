@@ -1,145 +1,129 @@
 <!DOCTYPE html>
 <html lang="pt-br">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>C.P. Digital - Ituano</title>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <title>C.P. - Comunicado Pessoal | Ituano FC</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
-    <link rel="icon" type="image/svg+xml" href="./Ituano_logo.svg">
-    <script src="https://cdn.jsdelivr.net/npm/signature_pad@4.0.0/dist/signature_pad.umd.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <link rel="icon" type="image/svg+xml" href="Ituano_logo.svg">
+    <script src="https://cdn.jsdelivr.net/npm/signature_pad@4.0.0/dist/signature_pad.umd.min.js" defer></script>
+    <script src="functions/cp-model.js" defer></script>
+    <script type="module" src="script.js"></script>
 </head>
-
-<body>
-
-    <div class="leader-access">
-        <button class="btn btn-clear" onclick="window.location.href='login.html'">Líder</button>
-    </div>
-
-    <div class="cp-container">
-        <header>
-            <img class="escudo" src="Ituano_logo.svg" alt="Ituano FC" width="44" height="44">
-            <h2 style="margin:0; font-size: 18px;">C.P. - COMUNICADO PESSOAL</h2>
-            <small>ITUANO FC - TI</small>
+<body class="cp-page">
+    <div class="cp-site">
+        <header class="cp-masthead">
+            <img src="Ituano_logo.svg" alt="Ituano FC" width="50" height="51">
+            <div>
+                <span>Ituano Futebol Clube</span>
+                <h1>C.P. - Comunicado Pessoal</h1>
+            </div>
+            <a id="acesso-gestao" href="login.html">Área da gestão</a>
         </header>
 
-        <div class="form-grid" style="margin-top:15px">
-            <div class="full-width">
-                <label for="colaborador">Nome do Colaborador:</label>
-                <input type="text" id="colaborador" autocomplete="name" placeholder="Nome completo">
-            </div>
-            <div class="full-width">
-                <label for="lider">Líder:</label>
-                <select id="lider" required>
-                    <option value="">Selecione...</option>
-                    <option>Andre Iasi Belloti</option>
-                    <option>Alex Aparecido Rocha</option>
-                    <option>Gustavo Nakaoka</option>
-                    <option>Henrique Do Nascimento Borges</option>
-                    <option>Luiz Eduardo Bragatto</option>
-                    <option>Rogério Rojo Garcia</option>
-                    <option>Wellington Carlos Lima</option>
-                </select>
-            </div>
-        </div>
+        <main>
+            <section id="sessao-cp" class="cp-panel" hidden aria-labelledby="titulo-sessao">
+                <div class="cp-heading">
+                    <h2 id="titulo-sessao" tabindex="-1">Seus comunicados</h2>
+                    <button type="button" class="cp-secondary" id="encerrar-cp">Nova sessão</button>
+                </div>
+                <p id="lembrete-envio" class="cp-lembrete-envio" role="status" hidden>Assinatura salva. Clique em Enviar para concluir o C.P.</p>
+                <p id="feedback-envio" class="cp-feedback cp-feedback-envio" role="status" aria-live="polite"></p>
+                <div id="lista-rascunhos"></div>
+                <div class="cp-actions">
+                    <button type="button" class="cp-secondary" id="adicionar-cp">Criar C.P. separado</button>
+                    <button type="button" class="cp-primary" id="enviar-cp">Enviar</button>
+                </div>
+                <p id="feedback-sessao" class="cp-feedback" role="status"></p>
+                <p id="feedback-historico" class="cp-feedback" role="status"></p>
+            </section>
 
-        <div class="section-title">OPÇÃO A: DIA ÚNICO</div>
-        <div class="form-grid">
-            <div class="full-width triple-grid">
-                <!-- Data com placeholder para forçar visualização -->
-                <div><label for="data_single">Data:</label><input type="date" id="data_single"></div>
-                <div><label for="ent_single">Entrada:</label><input type="time" id="ent_single"></div>
-                <div><label for="sai_single">Saída:</label><input type="time" id="sai_single"></div>
-            </div>
-            <div class="full-width">
-                <label for="just_single">Justificativa:</label>
-                <input type="text" id="just_single" placeholder="Ex: Esquecimento">
-            </div>
-        </div>
-
-        <div class="section-title">OPÇÃO B: MÚLTIPLOS DIAS</div>
-        <div class="helper-text">
-            <strong>Limite:</strong> Máximo 10 linhas.<br>
-            <em>Ex: 14/04(Seg) - 08:00 - 15:00 - Esqueci o ponto</em><br>
-            <em>Ex: 15/04(Ter) - 07:00 ás 13h00 - 15:00 ás 20:00 - Viagem para itu</em>
-        </div>
-        <div style="padding: 0 15px;">
-            <textarea id="multi_ajustes" aria-label="Descrição dos ajustes" aria-describedby="contador-linhas" rows="4" placeholder="Digite os ajustes aqui..."></textarea>
-            <div id="contador-linhas" style="font-size:10px; text-align:right; color:#666;">0/10 Linhas</div>
-        </div>
-
-        <div class="signature-area">
-            <div>
-                <canvas id="signature-pad" aria-label="Área para assinatura do colaborador"></canvas>
-                <button type="button" class="btn btn-clear" style="margin-top: 5px;"
-                    onclick="signaturePad.clear()">Limpar Assinatura</button>
-                <label style="margin-top:5px">ASSINATURA FUNCIONÁRIO</label>
-            </div>
-        </div>
+            <section id="editor-cp" class="cp-panel" hidden aria-labelledby="titulo-editor">
+                <div class="cp-heading">
+                    <h2 id="titulo-editor" tabindex="-1"></h2>
+                    <button type="button" class="cp-secondary" id="voltar-lista">Ver comunicados</button>
+                </div>
+                <form id="form-cp">
+                    <div class="cp-fields">
+                        <label>Colaborador
+                            <input id="colaborador" autocomplete="name" maxlength="200" required>
+                        </label>
+                        <label>Líder responsável
+                            <select id="lider" required><option value="">Carregando líderes…</option></select>
+                        </label>
+                    </div>
+                    <p id="feedback-config" class="cp-feedback" role="status"></p>
+                    <button type="button" class="cp-secondary" id="recarregar-config" hidden>Recarregar líderes</button>
+                    <div class="cp-mov-heading">
+                        <h3>Movimentações</h3>
+                        <p>Use o mesmo C.P. para dias e horários do mesmo líder.</p>
+                        <details class="cp-orientacoes-justificativa" id="ajuda-justificativa">
+                            <summary>Como preencher a justificativa</summary>
+                            <ol>
+                                <li>Informe o motivo do comunicado.</li>
+                                <li>Para banco de horas parcial, use Ajuste de ponto e informe o período e a quantidade de horas utilizadas.</li>
+                                <li>Em caso de atraso, informe o horário de chegada e o motivo.</li>
+                                <li>Em caso de saída antecipada, informe o horário de saída e o motivo.</li>
+                                <li>Em Home Office, descreva o período remoto. Se usar os campos de horário, preencha os dois.</li>
+                                <li>Acrescente informações que ajudem a liderança a entender e aprovar o comunicado.</li>
+                            </ol>
+                        </details>
+                    </div>
+                    <div id="movimentacoes"></div>
+                    <p id="limite-movimentacoes" class="cp-nota" role="status"></p>
+                    <div class="cp-actions">
+                        <button type="button" class="cp-secondary" id="adicionar-mov">Adicionar dia ou horário</button>
+                        <button type="button" class="cp-secondary" id="separar-editor">Criar C.P. separado</button>
+                        <button type="submit" class="cp-primary">Revisar C.P.</button>
+                    </div>
+                    <p id="feedback-editor" class="cp-feedback" role="alert"></p>
+                </form>
+                <div id="revisao-cp" hidden>
+                    <div id="resumo-cp"></div>
+                    <div class="cp-signature">
+                        <h3>Assinatura do Funcionário</h3>
+                        <p>Use o mouse ou o dedo para assinar.</p>
+                        <canvas id="signature-pad" aria-label="Área para desenhar a assinatura"></canvas>
+                        <img id="assinatura-salva" alt="Assinatura do funcionário" hidden>
+                        <p id="data-assinatura-colaborador"></p>
+                        <button type="button" class="cp-secondary" id="limpar-assinatura">Limpar assinatura</button>
+                    </div>
+                    <div class="cp-actions">
+                        <button type="button" class="cp-secondary" id="editar-cp">Editar dados</button>
+                        <button type="button" class="cp-primary" id="concluir-cp">Salvar assinatura</button>
+                    </div>
+                    <p id="feedback-assinatura" class="cp-feedback" role="alert"></p>
+                </div>
+            </section>
+        </main>
+        <footer class="cp-rodape">Os C.P.s enviados ficam disponíveis em <strong>Seus comunicados</strong> por até 7 dias neste navegador.</footer>
     </div>
 
-    <div class="btn-container">
-        <!-- Botão mudou de "Baixar" para "Revisar" -->
-        <button class="btn btn-pdf" onclick="abrirModalRevisao()">REVISAR E ENVIAR</button>
-    </div>
-
-    <!-- MODAL DE REVISÃO -->
-    <div id="modal-revisao" role="dialog" aria-modal="true" aria-labelledby="titulo-revisao" class="modal-overlay" style="display:none;">
-        <div class="modal-content">
-            <h3 id="titulo-revisao">Confirme seus dados</h3>
-            <p id="feedback-envio" role="status"></p>
-            <div id="resumo-dados"
-                style="text-align:left; background:#f9f9f9; padding:15px; border-radius:5px; margin:15px 0; font-size:13px;">
-                <!-- JS Preenche -->
+    <dialog id="previa-cp" aria-labelledby="titulo-previa">
+        <form method="dialog" class="cp-actions"><button class="cp-secondary">Fechar prévia</button></form>
+        <article class="cp-previa-documento">
+            <header><img src="Ituano_logo.svg" alt="Ituano FC" width="44" height="45">
+                <h2 id="titulo-previa">C.P. - Comunicado Pessoal</h2>
+            </header>
+            <div id="conteudo-previa"></div>
+        </article>
+    </dialog>
+    <template id="movimentacao-template">
+        <fieldset class="cp-mov">
+            <legend></legend>
+            <div class="cp-mov-fields">
+                <label>Data<input type="text" inputmode="numeric" placeholder="DD/MM/AAAA" maxlength="10" data-campo="data" required></label>
+                <label>Entrada<input type="text" inputmode="numeric" placeholder="HH:mm" maxlength="5" data-campo="entrada" required></label>
+                <label>Saída<input type="text" inputmode="numeric" placeholder="HH:mm" maxlength="5" data-campo="saida" required></label>
             </div>
-            <div class="modal-actions">
-                <button class="btn btn-pdf" onclick="enviarDefinitivo()">CONFIRMAR E ENVIAR</button>
-                <button class="btn btn-clear" onclick="fecharModal('modal-revisao')">VOLTAR</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- MODAL DE SUCESSO -->
-    <div id="modal-sucesso" role="dialog" aria-modal="true" aria-labelledby="titulo-sucesso" class="modal-overlay" style="display:none;">
-        <div class="modal-content">
-            <div style="font-size:40px;">✅</div>
-            <h3 class="success-message" id="titulo-sucesso">Enviado com Sucesso!</h3>
-            <p>Seu comunicado foi registrado e está disponível para seu líder.</p>
-            <p style="font-size:12px; color:#666;">Deseja baixar uma cópia para você?</p>
-
-            <div class="modal-actions" style="flex-direction: column;">
-                <button class="btn btn-pdf" onclick="baixarCopiaPDF()">BAIXAR CÓPIA PDF</button>
-                <button class="btn btn-clear" onclick="location.reload()">Novo Formulário</button>
-            </div>
-        </div>
-    </div>
-
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-
-        const firebaseConfig = {
-            apiKey: "AIzaSyDNAbGdw3dEcMKwhVpmuHFQRDRcNzUukt4",
-            authDomain: "cp-digital-ituano.firebaseapp.com",
-            projectId: "cp-digital-ituano",
-            storageBucket: "cp-digital-ituano.firebasestorage.app",
-            messagingSenderId: "55279662139",
-            appId: "1:55279662139:web:d20a99e015631a45e0d81e"
-        };
-
-        const app = initializeApp(firebaseConfig);
-        const db = getFirestore(app);
-
-        window.db = db;
-        window.addDoc = addDoc;
-        window.collection = collection;
-        window.serverTimestamp = serverTimestamp;
-    </script>
-
-    <script src="pdf.js"></script>
-    <script src="script.js"></script>
+            <label>Modalidade<select data-campo="modalidade"></select></label>
+            <p class="cp-dia-inteiro" hidden>Dia inteiro</p>
+            <p class="cp-feedback cp-horario-erro" aria-live="polite"></p>
+            <label>Justificativa<textarea rows="2" data-campo="motivo" aria-describedby="ajuda-justificativa" required></textarea></label>
+            <button type="button" class="cp-secondary cp-duplicar-mov">Duplicar linha</button>
+            <button type="button" class="cp-secondary cp-remover-mov">Remover movimentação</button>
+        </fieldset>
+    </template>
 </body>
-
 </html>
